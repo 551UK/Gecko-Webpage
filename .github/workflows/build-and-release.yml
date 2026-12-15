@@ -37,13 +37,13 @@ jobs:
           file GeckoKiosk.dylib
           xcrun nm -gU GeckoKiosk.dylib | grep -q '_CGInstallRuntimeRecovery'
           xcrun nm -gU GeckoKiosk.dylib | grep -q '_CGKioskRecoverHome'
-      - name: Download pinned Reynard 0.25.1 jailbroken IPA
+      - name: Download pinned Reynard 0.25.1 TrollStore IPA
         run: |
           set -euxo pipefail
           curl -fL --retry 4 --retry-delay 4 \
-            https://github.com/minh-ton/reynard-browser/releases/download/0.25.1/Reynard-Jailbroken.ipa \
-            -o Reynard-Jailbroken.ipa
-          echo '22fcd42b75f0c56db703ed8b078febb44bbe9d32ab49f307f4655242ea51a510  Reynard-Jailbroken.ipa' | shasum -a 256 --check
+            https://github.com/minh-ton/reynard-browser/releases/download/0.25.1/Reynard-TrollStore.tipa \
+            -o Reynard-TrollStore.tipa
+          echo 'c99a8665cb2363f46e5e6ce1fd5211c0d1cab5632e0281da2fcc04a8fee0ff3f  Reynard-TrollStore.tipa' | shasum -a 256 --check
       - name: Prepare Python and Pillow
         run: |
           set -euxo pipefail
@@ -57,7 +57,7 @@ jobs:
           source .venv/bin/activate
           for i in 1 2 3 4; do
             python src/build_gecko_kiosk.py \
-              --ipa Reynard-Jailbroken.ipa \
+              --ipa Reynard-TrollStore.tipa \
               --dylib GeckoKiosk.dylib \
               --url https://google.com \
               --name "Gecko WebApp $i" \
@@ -100,9 +100,11 @@ jobs:
       - name: Publish four IPA instances to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.0
-          name: Gecko-Webpage v0.3.0 (Website notifications)
-          body_path: RELEASE_NOTES.md
+          tag_name: v0.3.1-rc1
+          name: Gecko-Webpage v0.3.1-rc1 (TrollStore launch test)
+          prerelease: true
+          body: |
+            Test build based on Reynard 0.25.1 for TrollStore. Preserves the four existing bundle IDs and active-tab notification support. Launch and notifications still need device testing. Try the matching instance first.
           draft: false
           fail_on_unmatched_files: true
           files: |
