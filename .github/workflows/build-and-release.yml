@@ -12,11 +12,21 @@ permissions:
 jobs:
   release:
     name: Build unsigned iOS IPA and publish GitHub Release
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Reuse verified v0.2.1 runtime for unchanged iOS sources
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/tags/v0.2.1
+          git diff --exit-code FETCH_HEAD HEAD -- 'src/*.m' 'src/*.h'
+          curl -fL --retry 4 https://github.com/551UK/Gecko-Webpage/releases/download/v0.2.1/Gecko-Webpage-1.ipa -o previous.ipa
+          echo '8cf959aaf2dabfae160bebb30583a07a1b46e10ce102a8472c30fa7364cc66ea  previous.ipa' | sha256sum -c -
+          unzip -p previous.ipa Payload/Reynard.app/Frameworks/GeckoKiosk.dylib > GeckoKiosk.dylib
       - name: Compile arm64 iOS Gecko runtime
+        if: runner.os == 'macOS'
         run: |
           set -euxo pipefail
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
