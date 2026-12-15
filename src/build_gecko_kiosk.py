@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build/clone independent full-screen Gecko-Webpage IPAs from Reynard 0.19.0."""
+"""Build/clone independent full-screen Gecko-Webpage IPAs from Reynard 0.25.1."""
 import argparse
 import hashlib
 import io
@@ -114,7 +114,7 @@ def replace_plist(raw: bytes, bundle_id: str, app_name: str) -> bytes:
 
 def main() -> None:
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--ipa",type=Path,required=True,help="Original Reynard 0.19.0 jailbroken IPA")
+    p.add_argument("--ipa",type=Path,required=True,help="Original Reynard 0.25.1 jailbroken IPA")
     p.add_argument("--dylib",type=Path,required=True,help="Compiled arm64 GeckoKiosk.dylib")
     p.add_argument("--url",default="https://google.com")
     p.add_argument("--name",default="Gecko WebApp")

@@ -27,13 +27,13 @@ jobs:
           file GeckoKiosk.dylib
           xcrun nm -gU GeckoKiosk.dylib | grep -q '_CGInstallRuntimeRecovery'
           xcrun nm -gU GeckoKiosk.dylib | grep -q '_CGKioskRecoverHome'
-      - name: Download pinned Reynard 0.19.0 jailbroken IPA
+      - name: Download pinned Reynard 0.25.1 jailbroken IPA
         run: |
           set -euxo pipefail
           curl -fL --retry 4 --retry-delay 4 \
-            https://github.com/minh-ton/reynard-browser/releases/download/0.19.0/Reynard-Jailbroken.ipa \
+            https://github.com/minh-ton/reynard-browser/releases/download/0.25.1/Reynard-Jailbroken.ipa \
             -o Reynard-Jailbroken.ipa
-          echo '85898f009c8920ed8a01f8478ef893c4704585a271b4d96c3688a4aa0cc21481  Reynard-Jailbroken.ipa' | shasum -a 256 --check
+          echo '22fcd42b75f0c56db703ed8b078febb44bbe9d32ab49f307f4655242ea51a510  Reynard-Jailbroken.ipa' | shasum -a 256 --check
       - name: Prepare Python and Pillow
         run: |
           set -euxo pipefail
@@ -69,6 +69,7 @@ jobs:
                   for suffix in ('Frameworks/GeckoKiosk.dylib','GeckoSite.json','Reynard',
                                  'PlugIns/Reynard Helper.appex/Reynard Helper','PlugIns/OpenIn.appex/OpenIn'):
                       assert root+suffix in files, f'{ipa}: {suffix} missing'
+                  assert b'WebNotificationController' in z.read(root+'Reynard'), f'{ipa}: missing notification controller'
                   info=plistlib.loads(z.read(root+'Info.plist'))
                   expected=f'com.551uk.gwa.kiosk{i}'
                   assert info['CFBundleIdentifier']==expected, (ipa,info['CFBundleIdentifier'])
@@ -89,8 +90,8 @@ jobs:
       - name: Publish four IPA instances to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.1
-          name: Gecko-Webpage v0.2.1 (Runtime navigation recovery)
+          tag_name: v0.3.0
+          name: Gecko-Webpage v0.3.0 (Website notifications)
           body_path: RELEASE_NOTES.md
           draft: false
           fail_on_unmatched_files: true

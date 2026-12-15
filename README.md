@@ -15,6 +15,12 @@ It's particularly useful on **older iOS versions**, where official apps may be o
 
 The options appear when you **press and hold the app icon on the Home Screen**
 
+## Website notifications
+
+Open a site that supports web notifications and enable alerts in its settings. Allow the website prompt, then allow iOS notifications when the site first sends an alert. Each Gecko WebApp instance has its own iOS permission.
+
+Reynard supports notifications from active tabs. Delivery while iOS suspends the app or after you close it is not guaranteed.
+
 ## Multiple instances
 
 [**Four separate IPAs are available in Releases**](https://github.com/551UK/Gecko-Webpage/releases), each with a different bundle ID. Install **Gecko WebApp 1, 2, 3 and 4** side by side, each with its own browsing session and app data.
