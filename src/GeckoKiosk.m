@@ -58,10 +58,30 @@ static void promptURL(UIViewController *c) {
     }]];
     [c presentViewController:a animated:YES completion:nil];
 }
-// Exactly two Home Screen Quick Actions. Launching or resuming via a quick action is the
-// ONLY path to the settings; there is no gesture or persistent UI in the app.
+// Reynard reads this profile preference when creating a website session.
+static NSString *const modeKey = @"default.BrowsingSettings.requestDesktopWebsite";
+static NSString *const desktopAction = @"com.551uk.gecko.desktop";
+static NSString *const mobileAction = @"com.551uk.gecko.mobile";
+
+static void publishModeShortcut(void) {
+    BOOL desktop = [NSUserDefaults.standardUserDefaults boolForKey:modeKey];
+    UIApplicationShortcutItem *action = [[UIApplicationShortcutItem alloc]
+        initWithType:desktop ? mobileAction : desktopAction
+        localizedTitle:desktop ? @"Mobile Mode" : @"Desktop Mode"
+        localizedSubtitle:nil
+        icon:[UIApplicationShortcutIcon iconWithSystemImageName:desktop ? @"iphone" : @"desktopcomputer"]
+        userInfo:nil];
+    // iOS combines dynamic shortcuts with the two static Info.plist actions.
+    UIApplication.sharedApplication.shortcutItems = @[action];
+}
+
 static void performShortcut(id sceneDelegate, UIApplicationShortcutItem *item) {
     if (!item) return;
+    BOOL modeAction = [item.type isEqualToString:desktopAction] || [item.type isEqualToString:mobileAction];
+    if (modeAction) {
+        [NSUserDefaults.standardUserDefaults setBool:[item.type isEqualToString:desktopAction] forKey:modeKey];
+        publishModeShortcut();
+    }
     UIWindow *window = nil;
     if ([sceneDelegate respondsToSelector:@selector(window)])
         window = ((UIWindow *(*)(id,SEL))objc_msgSend)(sceneDelegate,@selector(window));
@@ -70,7 +90,7 @@ static void performShortcut(id sceneDelegate, UIApplicationShortcutItem *item) {
     NSString *type = item.type;
     if ([type isEqualToString:@"com.551uk.gecko.website"]) {
         promptURL(controller);
-    } else if ([type isEqualToString:@"com.551uk.gecko.fresh"]) {
+    } else if (modeAction || [type isEqualToString:@"com.551uk.gecko.fresh"]) {
         // A fresh start is immediate: navigate to the configured homepage.
         // Normal launches still use Reynard's saved last-tab state.
         // Cookies and logins remain intact.
@@ -85,6 +105,7 @@ static void sceneConnect(id self, SEL cmd, UIScene *scene,
                          UISceneSession *session, UISceneConnectionOptions *options) {
     ((void (*)(id,SEL,UIScene *,UISceneSession *,UISceneConnectionOptions *))originalConnect)
         (self,cmd,scene,session,options);
+    publishModeShortcut();
     UIApplicationShortcutItem *item = options.shortcutItem;
     if (item) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(0.65*NSEC_PER_SEC)),
@@ -94,7 +115,11 @@ static void sceneConnect(id self, SEL cmd, UIScene *scene,
 static void sceneShortcut(id self, SEL cmd, UIWindowScene *scene,
                           UIApplicationShortcutItem *item,
                           void (^completionHandler)(BOOL)) {
-    performShortcut(self,item);
+    if ([item.type hasPrefix:@"com.551uk.gecko."]) {
+        performShortcut(self,item);
+        if (completionHandler) completionHandler(YES);
+        return;
+    }
     if (originalShortcut) {
         ((void (*)(id,SEL,UIWindowScene *,UIApplicationShortcutItem *,void (^)(BOOL)))originalShortcut)
             (self,cmd,scene,item,completionHandler);
@@ -116,6 +141,7 @@ static void didAppear(id self,SEL _cmd,BOOL anim) {
     ((void(*)(id,SEL,BOOL))originalAppear)(self,_cmd,anim);fill(self);[self setNeedsStatusBarAppearanceUpdate];
     if (!firstAppearance) {
         firstAppearance=YES;
+        publishModeShortcut();
         if (![[NSUserDefaults standardUserDefaults] boolForKey:kStarted]) {
             [[NSUserDefaults standardUserDefaults] setBool:YES forKey:kStarted];
             navigate(self,homepage());

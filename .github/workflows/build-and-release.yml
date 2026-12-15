@@ -16,27 +16,29 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Reuse verified v0.2.1 runtime for unchanged iOS sources
-        if: runner.os == 'Linux'
-        run: |
-          set -euo pipefail
-          git fetch --depth=1 origin refs/tags/v0.2.1
-          git diff --exit-code FETCH_HEAD HEAD -- 'src/*.m' 'src/*.h'
-          curl -fL --retry 4 https://github.com/551UK/Gecko-Webpage/releases/download/v0.2.1/Gecko-Webpage-1.ipa -o previous.ipa
-          echo '8cf959aaf2dabfae160bebb30583a07a1b46e10ce102a8472c30fa7364cc66ea  previous.ipa' | sha256sum -c -
-          unzip -p previous.ipa Payload/Reynard.app/Frameworks/GeckoKiosk.dylib > GeckoKiosk.dylib
-      - name: Compile arm64 iOS Gecko runtime
-        if: runner.os == 'macOS'
+      - uses: actions/checkout@v4
+        with:
+          repository: theos/sdks
+          ref: 0222fd5413cf4b9af096f37b4621afa2688572f7
+          sparse-checkout: iPhoneOS16.5.sdk
+          path: sdks
+          persist-credentials: false
+      - name: Compile and check arm64 iOS Gecko runtime
         run: |
           set -euxo pipefail
-          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-          xcrun --sdk iphoneos clang -arch arm64 -isysroot "$SDK" -miphoneos-version-min=13.0 \
+          sudo apt-get update -qq
+          sudo apt-get install -y clang lld llvm
+          SDK="$PWD/sdks/iPhoneOS16.5.sdk"
+          /usr/bin/clang -target arm64-apple-ios13.0 -fuse-ld=lld -isysroot "$SDK" \
             -x objective-c -fobjc-arc -fblocks -dynamiclib \
             -Wl,-install_name,@executable_path/Frameworks/GeckoKiosk.dylib \
             src/GeckoKiosk.m src/GeckoKioskFixes.m src/GeckoKioskRuntime.m -framework Foundation -framework UIKit -framework CoreGraphics -lobjc -lsqlite3 -o GeckoKiosk.dylib
           file GeckoKiosk.dylib
-          xcrun nm -gU GeckoKiosk.dylib | grep -q '_CGInstallRuntimeRecovery'
-          xcrun nm -gU GeckoKiosk.dylib | grep -q '_CGKioskRecoverHome'
+          grep -aFq 'default.BrowsingSettings.requestDesktopWebsite' GeckoKiosk.dylib
+          grep -aFq 'Desktop Mode' GeckoKiosk.dylib
+          grep -aFq 'Mobile Mode' GeckoKiosk.dylib
+          llvm-nm --defined-only GeckoKiosk.dylib | grep -q '_CGInstallRuntimeRecovery'
+          llvm-nm --defined-only GeckoKiosk.dylib | grep -q '_CGKioskRecoverHome'
       - name: Download pinned Reynard 0.25.1 TrollStore IPA
         run: |
           set -euxo pipefail
@@ -100,11 +102,11 @@ jobs:
       - name: Publish four IPA instances to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.1-rc1
-          name: Gecko-Webpage v0.3.1-rc1 (TrollStore launch test)
+          tag_name: v0.3.2-rc1
+          name: Gecko-Webpage v0.3.2-rc1 (Desktop and mobile modes)
           prerelease: true
           body: |
-            Test build based on Reynard 0.25.1 for TrollStore. Preserves the four existing bundle IDs and active-tab notification support. Launch and notifications still need device testing. Try the matching instance first.
+            Open each updated app once, then long-press its icon. Desktop Mode or Mobile Mode opens the saved homepage using the selected preference. Each app remembers its own mode. Reynard 0.25.1 TrollStore build. Device testing pending.
           draft: false
           fail_on_unmatched_files: true
           files: |

@@ -9,9 +9,10 @@ It's particularly useful on **older iOS versions**, where official apps may be o
 - **Full-screen browsing:** No normal browser address bar, tabs or toolbars.
 - **Gecko engine:** Helps modern websites work on older iOS versions.
 - **Automatic session restoration:** Opening the app normally returns to the page you left open.
-- **Two Home Screen long-press (3D Touch / Haptic Touch) options:**
+- **Three Home Screen long-press (3D Touch / Haptic Touch) options:**
   - **Change Website:** Opens the app with a URL prompt to save and load a new homepage.
   - **Start New Session:** Opens your saved homepage directly, without clearing cookies, logins or browser history.
+  - **Desktop Mode / Mobile Mode:** After first launch, the third shortcut shows the other mode. Selecting it reopens the saved homepage. Each app remembers its preference. Site-specific rules may override it.
 
 The options appear when you **press and hold the app icon on the Home Screen**
 
