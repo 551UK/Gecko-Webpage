@@ -12,7 +12,7 @@ It's particularly useful on **older iOS versions**, where official apps may be o
 - **Three Home Screen long-press (3D Touch / Haptic Touch) options:**
   - **Change Website:** Opens the app with a URL prompt to save and load a new homepage.
   - **Start New Session:** Opens your saved homepage directly, without clearing cookies, logins or browser history.
-  - **Desktop Mode / Mobile Mode:** After first launch, the third shortcut shows the other mode. Selecting it reopens the saved homepage. Each app remembers its preference. Site-specific rules may override it.
+  - **Desktop Mode / Mobile Mode:** After first launch, the third shortcut shows the other mode. It uses Reynard’s current-tab action. If unavailable, it saves the preference for your next session. Each app remembers its preference. Site-specific rules may override it.
 
 The options appear when you **press and hold the app icon on the Home Screen**
 

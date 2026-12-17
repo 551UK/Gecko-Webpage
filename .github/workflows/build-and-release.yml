@@ -59,7 +59,7 @@ jobs:
           source .venv/bin/activate
           for i in 1 2 3 4; do
             python src/build_gecko_kiosk.py \
-              --ipa Reynard-TrollStore.tipa \
+              --no-slim --ipa Reynard-TrollStore.tipa \
               --dylib GeckoKiosk.dylib \
               --url https://google.com \
               --name "Gecko WebApp $i" \
@@ -76,6 +76,9 @@ jobs:
               ipa=f'Gecko-Webpage-{i}.ipa'
               root='Payload/Reynard.app/'
               with zipfile.ZipFile(ipa) as z:
+                  runtime=z.read(root+'Frameworks/GeckoKiosk.dylib')
+                  for marker in (b'Request Desktop Website', b'Request Mobile Website', b'BrowserChrome', b'sendAction:'):
+                      assert marker in runtime, marker
                   assert z.testzip() is None, f'Corrupted {ipa}'
                   files=set(z.namelist())
                   for suffix in ('Frameworks/GeckoKiosk.dylib','GeckoSite.json','Reynard',
@@ -102,11 +105,11 @@ jobs:
       - name: Publish four IPA instances to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.2-rc1
-          name: Gecko-Webpage v0.3.2-rc1 (Desktop and mobile modes)
+          tag_name: v0.3.3-rc1
+          name: Gecko-Webpage v0.3.3-rc1 (Switch modes in the current tab)
           prerelease: true
           body: |
-            Open each updated app once, then long-press its icon. Desktop Mode or Mobile Mode opens the saved homepage using the selected preference. Each app remembers its own mode. Reynard 0.25.1 TrollStore build. Device testing pending.
+            Full-screen TrollStore build. Desktop and Mobile Mode use Reynard's current-tab control. If the control is unavailable, the preference is saved without opening another tab. Existing tabs are left intact. WhatsApp Web linking needs device testing.
           draft: false
           fail_on_unmatched_files: true
           files: |

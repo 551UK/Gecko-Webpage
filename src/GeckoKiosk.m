@@ -75,13 +75,59 @@ static void publishModeShortcut(void) {
     UIApplication.sharedApplication.shortcutItems = @[action];
 }
 
+// Read the same localized actions that Reynard puts on its hidden address bar.
+static UIAction *findMode(UIMenu *menu, NSString *title) API_AVAILABLE(ios(14.0)) {
+    for (UIMenuElement *entry in menu.children) {
+        if ([entry isKindOfClass:UIAction.class] && [entry.title isEqualToString:title])
+            return (UIAction *)entry;
+        if ([entry isKindOfClass:UIMenu.class]) {
+            UIAction *nested = findMode((UIMenu *)entry, title);
+            if (nested) return nested;
+        }
+    }
+    return nil;
+}
+
+static BOOL switchCurrentTab(UIView *view, BOOL desktop) API_AVAILABLE(ios(14.0)) {
+    if ([view isKindOfClass:UIButton.class] &&
+        [NSStringFromClass(view.class) hasSuffix:@".AddressBarButton"]) {
+        UIButton *button = (UIButton *)view;
+        NSString *toDesktop = NSLocalizedString(@"Request Desktop Website", nil);
+        NSString *toMobile = NSLocalizedString(@"Request Mobile Website", nil);
+        UIAction *action = findMode(button.menu, desktop ? toDesktop : toMobile);
+        if (action && !(action.attributes & UIMenuElementAttributesDisabled)) {
+            // Reynard computes the toggle from the old preference. Save ours afterwards.
+            [button sendAction:action];
+            return YES;
+        }
+        if (findMode(button.menu, desktop ? toMobile : toDesktop)) return YES;
+    }
+    for (UIView *child in view.subviews)
+        if (switchCurrentTab(child, desktop)) return YES;
+    return NO;
+}
+
+static NSUInteger modeRequest;
+static void applyMode(UIWindow *window, BOOL desktop, NSUInteger request, int remaining) {
+    if (request != modeRequest || !window) return;
+    BOOL applied = NO;
+    if (@available(iOS 14.0, *)) applied = switchCurrentTab(window, desktop);
+    if (!applied && remaining > 0) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 4),
+                       dispatch_get_main_queue(), ^{
+            applyMode(window, desktop, request, remaining - 1);
+        });
+        return;
+    }
+    [NSUserDefaults.standardUserDefaults setBool:desktop forKey:modeKey];
+    publishModeShortcut();
+    if (!applied && !window.rootViewController.presentedViewController)
+        alert(window.rootViewController, @"Mode saved", @"The current page could not switch modes. Use Start New Session to open your homepage with this preference.");
+}
+
 static void performShortcut(id sceneDelegate, UIApplicationShortcutItem *item) {
     if (!item) return;
-    BOOL modeAction = [item.type isEqualToString:desktopAction] || [item.type isEqualToString:mobileAction];
-    if (modeAction) {
-        [NSUserDefaults.standardUserDefaults setBool:[item.type isEqualToString:desktopAction] forKey:modeKey];
-        publishModeShortcut();
-    }
+    ++modeRequest;
     UIWindow *window = nil;
     if ([sceneDelegate respondsToSelector:@selector(window)])
         window = ((UIWindow *(*)(id,SEL))objc_msgSend)(sceneDelegate,@selector(window));
@@ -90,7 +136,9 @@ static void performShortcut(id sceneDelegate, UIApplicationShortcutItem *item) {
     NSString *type = item.type;
     if ([type isEqualToString:@"com.551uk.gecko.website"]) {
         promptURL(controller);
-    } else if (modeAction || [type isEqualToString:@"com.551uk.gecko.fresh"]) {
+    } else if ([type isEqualToString:desktopAction] || [type isEqualToString:mobileAction]) {
+        applyMode(window, [type isEqualToString:desktopAction], modeRequest, 16);
+    } else if ([type isEqualToString:@"com.551uk.gecko.fresh"]) {
         // A fresh start is immediate: navigate to the configured homepage.
         // Normal launches still use Reynard's saved last-tab state.
         // Cookies and logins remain intact.
