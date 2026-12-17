@@ -22,7 +22,7 @@ extern void CGInstallRuntimeRecovery(void);
 static NSString *homepage(void) { return [[NSUserDefaults standardUserDefaults] stringForKey:kHome] ?: defaultHomepage; }
 // Allow a brief app switch for phone confirmation. Leave Reynard's own
 // scene lifecycle intact. iOS may expire this request at any time.
-static UIBackgroundTaskIdentifier handoff = UIBackgroundTaskInvalid;
+static UIBackgroundTaskIdentifier handoff;
 static NSUInteger handoffGeneration;
 static void finishHandoff(NSUInteger generation) {
     if (generation != handoffGeneration || handoff == UIBackgroundTaskInvalid) return;
@@ -33,6 +33,7 @@ static void finishHandoff(NSUInteger generation) {
 static void observeHandoff(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
+        handoff = UIBackgroundTaskInvalid;
         NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
         [center addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil
             queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
