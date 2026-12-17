@@ -109,7 +109,7 @@ jobs:
           name: Gecko-Webpage v0.3.3-rc1 (Switch modes in the current tab)
           prerelease: true
           body: |
-            Full-screen TrollStore build. Desktop and Mobile Mode use Reynard's current-tab control. If the control is unavailable, the preference is saved without opening another tab. Existing tabs are left intact. WhatsApp Web linking needs device testing.
+            Full-screen TrollStore build. Desktop and Mobile Mode use Reynard's current-tab control. If the control is unavailable, the preference is saved without opening another tab. Existing tabs are left intact. For https://web.whatsapp.com homepages the app requests up to 20 seconds of background time during app switches. WhatsApp Web linking needs device testing.
           draft: false
           fail_on_unmatched_files: true
           files: |

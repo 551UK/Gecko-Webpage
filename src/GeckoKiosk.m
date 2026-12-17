@@ -20,6 +20,38 @@ extern void CGInstallRuntimeRecovery(void);
 @end
 
 static NSString *homepage(void) { return [[NSUserDefaults standardUserDefaults] stringForKey:kHome] ?: defaultHomepage; }
+// Allow a brief app switch for phone confirmation. Leave Reynard's own
+// scene lifecycle intact. iOS may expire this request at any time.
+static UIBackgroundTaskIdentifier handoff = UIBackgroundTaskInvalid;
+static NSUInteger handoffGeneration;
+static void finishHandoff(NSUInteger generation) {
+    if (generation != handoffGeneration || handoff == UIBackgroundTaskInvalid) return;
+    UIBackgroundTaskIdentifier old = handoff;
+    handoff = UIBackgroundTaskInvalid;
+    [UIApplication.sharedApplication endBackgroundTask:old];
+}
+static void observeHandoff(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+        [center addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil
+            queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            NSURL *home = [NSURL URLWithString:homepage()];
+            if (![home.host.lowercaseString isEqualToString:@"web.whatsapp.com"] ||
+                ![home.scheme.lowercaseString isEqualToString:@"https"] ||
+                handoff != UIBackgroundTaskInvalid) return;
+            NSUInteger generation = ++handoffGeneration;
+            handoff = [UIApplication.sharedApplication beginBackgroundTaskWithName:@"Website handoff"
+                expirationHandler:^{ finishHandoff(generation); }];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_SEC),
+                dispatch_get_main_queue(), ^{ finishHandoff(generation); });
+        }];
+        [center addObserverForName:UIApplicationWillEnterForegroundNotification object:nil
+            queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            finishHandoff(handoffGeneration);
+        }];
+    });
+}
 static void alert(UIViewController *c, NSString *title, NSString *detail) {
     UIAlertController *a=[UIAlertController alertControllerWithTitle:title message:detail preferredStyle:UIAlertControllerStyleAlert];
     [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
@@ -111,7 +143,7 @@ static NSUInteger modeRequest;
 static void applyMode(UIWindow *window, BOOL desktop, NSUInteger request, int remaining) {
     if (request != modeRequest || !window) return;
     BOOL applied = NO;
-    if (@available(iOS 14.0, *)) applied = switchCurrentTab(window, desktop);
+    if ([UIButton instancesRespondToSelector:@selector(menu)] && [UIControl instancesRespondToSelector:@selector(sendAction:)]) applied = switchCurrentTab(window, desktop);
     if (!applied && remaining > 0) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 4),
                        dispatch_get_main_queue(), ^{
@@ -153,6 +185,7 @@ static void sceneConnect(id self, SEL cmd, UIScene *scene,
                          UISceneSession *session, UISceneConnectionOptions *options) {
     ((void (*)(id,SEL,UIScene *,UISceneSession *,UISceneConnectionOptions *))originalConnect)
         (self,cmd,scene,session,options);
+    observeHandoff();
     publishModeShortcut();
     UIApplicationShortcutItem *item = options.shortcutItem;
     if (item) {
